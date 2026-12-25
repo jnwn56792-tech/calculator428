@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculator 42</title>
+<meta name="claude:search" content="ماشین‌حساب دقیق با نام‌گذاری مقیاس اعداد، تبدیل واحد و درصد، کیبورد شیائومی‌مانند و تنظیمات ظاهری کامل: تم، رنگ‌ها، فونت، اندازه و شکل دکمه‌ها.">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #000;
+    --text: #ffffff;
+    --text-2: #ffffff;
+    --accent: #8b5cf6;
+    --glass: rgba(255,255,255,0.08);
+    --glass-strong: rgba(255,255,255,0.14);
+    --edge: rgba(255,255,255,0.16);
+    --shade: rgba(0,0,0,0.4);
+    --err: #ff8a80;
+    --key: #ffffff;
+    --key-alpha: 8%;
+    --op: #8b5cf6;
+    --eq: #7c3aed;
+    --font: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    --key-ratio: 1 / 1;
+    --key-r: 22px;
+    --key-r-wide: 22px;
+    --wide-ratio: 2.1 / 1;
+    --gap: 10px;
+    --num-scale: 1;
+    --key-scale: 1;
+    --shadow-a: 0.2;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #fff;
+    --text: #111;
+    --text-2: #666;
+    --glass: rgba(0,0,0,0.04);
+    --glass-strong: rgba(0,0,0,0.08);
+    --edge: rgba(0,0,0,0.12);
+    --shade: rgba(0,0,0,0.05);
+    --err: #b3261e;
+    --key: #000;
+    --key-alpha: 5%;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--text);
+    font-family: var(--font); font-size: 16px; line-height: 1.6;
+    transition: background-color 0.4s ease, color 0.4s ease;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 1rem 0.75rem 1.5rem; display: flex; flex-direction: column; gap: 12px; min-height: 100vh; min-height: 100dvh; }
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--edge);
+    box-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--shade);
+  }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  h1 { font-size: 20px; font-weight: 500; margin: 0; }
+  .actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 42px; height: 42px; border-radius: 14px; padding: 0; display: inline-flex;
+    align-items: center; justify-content: center; color: var(--text); cursor: pointer; border: 1px solid var(--edge);
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+  .icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-btn:hover { background: var(--glass-strong); }
+  .icon-btn:active { transform: scale(0.94); }
+
+  /* tools panel */
+  .tools { border-radius: 22px; padding: 6px 14px; overflow: hidden; }
+  .tools-head {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: none; border: none; color: var(--text); font: inherit; font-size: 15px;
+    padding: 10px 0; cursor: pointer; text-align: right;
+  }
+  .chev { display: inline-block; transition: transform 0.45s cubic-bezier(.2,.7,.2,1); font-size: 18px; line-height: 1; }
+  .tools-head[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+  .tools-wrap { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.5s cubic-bezier(.2,.7,.2,1); }
+  .tools-wrap.closed { grid-template-rows: 0fr; }
+  .tools-inner { min-height: 0; overflow: hidden; opacity: 1; transform: translateY(0); transition: opacity 0.35s ease, transform 0.5s cubic-bezier(.2,.7,.2,1); }
+  .tools-wrap.closed .tools-inner { opacity: 0; transform: translateY(-10px); }
+  .tools-body { display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; }
+  .row2 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .lbl { font-size: 13px; color: var(--text-2); }
+  input[type="text"] {
+    height: 40px; border-radius: 12px; border: 1px solid var(--edge); background: var(--glass);
+    color: var(--text); font: inherit; padding: 0 10px; flex: 1; min-width: 0; direction: ltr;
+  }
+  input[type="text"]:focus { outline: none; border-color: var(--accent); }
+    #convOut, #pctOut { max-height: 96px; overflow-y: auto; }
+  .out-line { font-size: 17px; direction: ltr; text-align: right; word-break: break-all; font-variant-numeric: tabular-nums; }
+  .small-btn {
+    height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--edge);
+    background: var(--glass); color: var(--text); font: inherit; font-size: 14px; cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+  .small-btn:hover { background: var(--glass-strong); }
+  .small-btn:active { transform: scale(0.97); }
+  hr { border: none; border-top: 1px solid var(--edge); margin: 4px 0; }
+
+  /* unit dropdown strips */
+  .dd { flex: 1; min-width: 0; }
+  .dd-btn { width: 100%; height: 40px; border-radius: 12px; border: 1px solid var(--edge); background: var(--glass); color: var(--text); font: inherit; font-size: 15px; padding: 0 12px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; direction: rtl; text-align: right; transition: background 0.2s ease, border-color 0.2s ease; }
+  .dd-btn::after { content: '\2304'; font-size: 16px; transition: transform 0.45s cubic-bezier(.2,.7,.2,1); }
+  .dd-btn[aria-expanded="true"] { border-color: var(--accent); }
+  .dd-btn[aria-expanded="true"]::after { transform: rotate(180deg); }
+  .dd-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s cubic-bezier(.2,.7,.2,1); }
+  .dd-wrap.open { grid-template-rows: 1fr; }
+  .dd-wrap, .dd-inner { contain: layout paint; }
+  body.win-open .glass-pad, body.win-open .glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .dd-inner { min-height: 0; overflow: hidden; opacity: 0; transform: translateY(-8px); transition: opacity 0.3s ease, transform 0.5s cubic-bezier(.2,.7,.2,1); }
+  .dd-wrap.open .dd-inner { opacity: 1; transform: none; }
+  .dd-list { margin-top: 6px; padding: 4px; border-radius: 12px; border: 1px solid var(--edge); background: var(--bg); display: flex; flex-direction: column; gap: 2px; }
+  .dd-opt { width: 100%; text-align: right; padding: 9px 10px; border-radius: 9px; border: none; background: none; color: var(--text); font: inherit; font-size: 15px; cursor: pointer; direction: rtl; transition: background 0.2s ease, color 0.2s ease; }
+  .dd-opt:hover { background: var(--glass-strong); }
+  .dd-opt.on { color: var(--accent); }
+  .set-row > .dd { flex: 0 0 52%; max-width: 52%; }
+  .set-row .dd-btn { height: 36px; }
+  .set-sec { margin: 22px 6px 8px; font-size: 13px; color: var(--text-2); }
+  .set-row { margin: 8px 0; padding: 10px 14px; min-height: 54px; border-radius: 16px; border: 1px solid var(--edge); background: var(--glass); font-size: 15px; gap: 14px; }
+  .set-row > .seg { margin-inline-start: auto; }
+  .set-row > #apReset { width: 100%; height: 44px; }
+  .set-row > input[type="range"] { flex: 0 0 52%; }
+  .set-row > input[type="color"] { margin-inline-start: auto; }
+
+  /* expression and display */
+  .expr-box { border-radius: 20px; padding: 12px 16px; min-height: 52px; display: flex; align-items: center; justify-content: flex-end; }
+  #expr { direction: ltr; text-align: right; font-size: 17px; color: var(--text-2); word-break: break-all; font-variant-numeric: tabular-nums; width: 100%; }
+  .display { border-radius: 26px; padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; min-height: 140px; justify-content: flex-end; }
+  #name { font-size: 15px; color: var(--text-2); min-height: 22px; text-align: right; transition: opacity 0.25s ease; }
+  #out { direction: ltr; text-align: right; font-size: 48px; font-weight: 500; line-height: 1.15; word-break: break-all; font-variant-numeric: tabular-nums; transition: font-size 0.2s ease; }
+  .err { min-height: 18px; font-size: 13px; color: var(--err); text-align: right; }
+  .ch { display: inline-block; animation: chIn 0.38s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes chIn { from { opacity: 0; transform: translateY(12px) scale(0.6); } to { opacity: 1; transform: none; } }
+
+  /* keypad */
+  .keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap); direction: ltr; margin-top: auto; padding-top: 8px; width: calc(100% * var(--key-scale)); margin-inline: auto; }
+  .k {
+    aspect-ratio: var(--key-ratio); width: 100%; border-radius: var(--key-r); border: 1px solid var(--edge);
+    background: color-mix(in srgb, var(--key) var(--key-alpha), transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+    color: var(--text); font: inherit; font-family: var(--font); font-size: 34px; font-weight: 500; cursor: pointer;
+    box-shadow: inset 0 1px 0 var(--edge), 0 2px 6px rgba(0,0,0,var(--shadow-a));
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: transform 0.12s ease; touch-action: manipulation; user-select: none;
+  }
+  button, .k { -webkit-tap-highlight-color: transparent; }
+  .k svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .k:active { transform: scale(0.94); }
+    .k.tap { transform: scale(0.95); }
+  .k.op, .k.eq { --rc: rgba(255,255,255,0.75); --rc2: rgba(255,255,255,0.3); }
+  .k { text-shadow: 0 1px 0 rgba(255,255,255,0.22), 0 -1px 0 rgba(0,0,0,0.55), 0 3px 6px rgba(0,0,0,0.5); }
+  .k svg { filter: drop-shadow(0 1px 0 rgba(255,255,255,0.35)) drop-shadow(0 3px 4px rgba(0,0,0,0.55)); }
+  .k { position: relative; overflow: hidden; }
+  .ripple { position: absolute; left: var(--x); top: var(--y); width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, var(--rc, color-mix(in srgb, var(--accent) 75%, transparent)) 0%, var(--rc2, color-mix(in srgb, var(--accent) 30%, transparent)) 55%, transparent 72%); transform: scale(0); opacity: 0.9; animation: rippleOut 0.8s cubic-bezier(.2,.7,.2,1) forwards; }
+  .ripple.w2 { animation-duration: 1.05s; animation-delay: 0.18s; opacity: 0.6; }
+  @keyframes rippleOut { to { transform: scale(14); opacity: 0; } }
+  .k:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent); }
+  .k.fn { font-size: 24px; }
+  .k.op { color: #fff; background: var(--op); border-color: rgba(255,255,255,0.3); }
+  .k.eq { grid-column: span 2; aspect-ratio: var(--wide-ratio); height: auto; border-radius: var(--key-r-wide); color: #fff; background: var(--eq); border-color: rgba(255,255,255,0.3); }
+  .k.zero { grid-column: span 2; aspect-ratio: var(--wide-ratio); height: auto; border-radius: var(--key-r-wide); }
+  #intro { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; transition: opacity 0.6s ease, visibility 0.6s ease; }
+  #intro.hide { opacity: 0; visibility: hidden; }
+  .intro-eq { direction: ltr; font-size: 30px; font-weight: 500; min-height: 42px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .intro-eq.in { animation: introIn 0.4s cubic-bezier(.2,.8,.2,1) both; }
+  .intro-eq.solved { color: var(--accent); }
+  .intro-cat { width: 150px; height: 150px; }
+  .intro-cat svg { width: 100%; height: 100%; overflow: visible; }
+  .intro-cat .happy-eyes { display: none; }
+  .intro-cat.happy .happy-eyes { display: inline; }
+  .intro-cat.happy .open-eyes { display: none; }
+  .intro-cat .bob, .intro-cat .tail { transform-box: view-box; }
+  .intro-cat .bob { transform-origin: 80px 150px; animation: catIdle 2.4s ease-in-out infinite; }
+  .intro-cat .tail { transform-origin: 46px 128px; animation: tailIdle 2.4s ease-in-out infinite; }
+  .intro-cat.happy .bob { animation: catHappy 0.5s ease-in-out 3; }
+  .intro-cat.happy .tail { animation: tailHappy 0.25s ease-in-out infinite alternate; }
+  @keyframes catIdle { 50% { transform: translateY(-3px); } }
+  @keyframes catHappy { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+  @keyframes tailIdle { 50% { transform: rotate(8deg); } }
+  @keyframes tailHappy { to { transform: rotate(-22deg); } }
+  .intro-ring { width: 56px; height: 56px; border-radius: 50%; border: 4px solid var(--edge); border-top-color: var(--accent); animation: introSpin 0.9s linear infinite; }
+  @keyframes introSpin { to { transform: rotate(360deg); } }
+  @keyframes introIn { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
+  main > *:not(.keys) { transition: opacity 0.6s ease, transform 0.75s cubic-bezier(.2,.8,.2,1); }
+  body.booting main > *:not(.keys) { opacity: 0; transform: translateY(18px); }
+  body.booting .keys .k { opacity: 0; }
+  .keys.in .k { animation: keyIn 0.55s cubic-bezier(.2,.8,.2,1) backwards; }
+  @keyframes keyIn { from { opacity: 0; transform: translateY(18px) scale(0.9); } to { opacity: 1; transform: none; } }
+  .glass-pad { margin-top: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px 12px 12px; border-radius: 36px; border: 1px solid var(--edge); background: linear-gradient(160deg, var(--glass-strong), var(--glass)); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); box-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--shade), 0 24px 48px rgba(0,0,0,0.35); }
+  .glass-pad .keys { margin-top: 0; padding-top: 0; }
+  .glass-pad { position: relative; overflow: hidden; background: linear-gradient(165deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 45%, rgba(255,255,255,0.09) 100%); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid rgba(255,255,255,0.22); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.45), inset 0 -1px 0 rgba(255,255,255,0.08), inset 1px 0 0 rgba(255,255,255,0.12), 0 8px 16px rgba(0,0,0,0.3); }
+  .glass-pad::before { content: ''; position: absolute; inset: 0; border-radius: inherit; display: none; }
+  .glass-pad > * { position: relative; }
+  .glass-pad.off { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-pad.off::before { display: none; }
+  .glass-pad .display { border-radius: 26px; }
+  .toast { min-height: 18px; font-size: 13px; color: var(--text-2); text-align: center; }
+
+  /* settings top sheet */
+  dialog {
+    background: var(--bg); color: var(--text); border: 1px solid var(--edge);
+    border-radius: 0 0 24px 24px; border-top: none; padding: 20px 20px 24px; width: min(100vw - 16px, 560px);
+    position: fixed; inset: 0 0 auto 0; margin: 0 auto; max-height: 85vh; overflow: auto;
+    transition: opacity 0.3s ease, transform 0.4s cubic-bezier(.2,.7,.2,1), clip-path 0.45s cubic-bezier(.2,.7,.2,1);
+  }
+  dialog.closing { opacity: 0; transform: translateY(-14px); }
+  dialog[open] { animation: winIn 0.45s cubic-bezier(.2,.7,.2,1) backwards; }
+  dialog::backdrop { background: rgba(0,0,0,0.6); transition: background 0.35s ease; }
+  dialog.closing::backdrop { background: rgba(0,0,0,0); }
+  dialog[open]::backdrop { animation: bdIn 0.35s ease backwards; }
+  @keyframes winIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+  @keyframes bdIn { from { background: rgba(0,0,0,0); } to { background: rgba(0,0,0,0.6); } }
+  .set-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  dialog h2 { font-size: 18px; font-weight: 500; margin: 0; }
+  .set-sec { font-size: 13px; color: var(--text-2); margin: 16px 0 6px; }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; font-size: 15px; }
+  .set-row > span:first-child { flex: 1; min-width: 0; }
+  .set-sel { height: 36px; border-radius: 10px; border: 1px solid var(--edge); background: var(--glass); color: var(--text); font: inherit; padding: 0 8px; max-width: 58%; }
+  input[type="color"] { width: 48px; height: 36px; border: none; background: none; padding: 0; cursor: pointer; }
+  input[type="range"] { width: 58%; accent-color: var(--accent); }
+  .reset-ic { width: 40px; height: 40px; border-radius: 12px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid #e53935; color: #e53935; background: transparent; cursor: pointer; flex-shrink: 0; transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease; }
+  .reset-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .reset-ic:active { transform: scale(0.94); }
+  .reset-ic.armed { background: #e53935; color: #fff; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 12px; border: 1px solid var(--edge); background: var(--glass); }
+  .seg-b { border: none; background: none; color: var(--text-2); font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 9px; cursor: pointer; transition: background 0.25s ease, color 0.25s ease; }
+  .seg-b.on { background: var(--accent); color: #fff; }
+
+  .glass, .k, .dd-list { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass { background: var(--glass-strong); }
+  @media (max-height: 700px) {
+    main { gap: 8px; padding-top: 0.5rem; }
+    .keys { width: calc(100% * var(--key-scale) * 0.86); margin-inline: auto; }
+    .display { min-height: 110px; }
+  }
+  @media (max-width: 360px) {
+    #out { font-size: 38px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tools-wrap, .tools-inner, .chev, #out, #name, body, dialog { transition: none !important; }
+    dialog[open], dialog[open]::backdrop, .ch { animation: none !important; }
+  }
+</style>
+</head>
+<body class="booting">
+<div id="intro" aria-hidden="true"><div class="intro-eq" id="introEq"></div><div class="intro-cat" id="introCat"><svg viewBox="0 0 160 160" aria-hidden="true"><g class="bob"><g class="tail"><path d="M46 128 C 12 128 12 92 30 86" fill="none" stroke="var(--text-2)" stroke-width="8" stroke-linecap="round"/></g><ellipse cx="80" cy="120" rx="40" ry="30" fill="var(--text-2)"/><path d="M46 52 L54 16 L74 36 Z" fill="var(--text-2)"/><path d="M114 52 L106 16 L86 36 Z" fill="var(--text-2)"/><circle cx="80" cy="72" r="34" fill="var(--text-2)"/><g class="open-eyes"><circle cx="66" cy="68" r="4" fill="var(--bg)"/><circle cx="94" cy="68" r="4" fill="var(--bg)"/></g><g class="happy-eyes" stroke="var(--bg)" stroke-width="3" fill="none" stroke-linecap="round"><path d="M60 68 q6 -7 12 0"/><path d="M88 68 q6 -7 12 0"/></g><path d="M77 80 h6 l-3 4 z" fill="#f472b6"/><path d="M74 88 q3 4 6 0 q3 4 6 0" fill="none" stroke="var(--bg)" stroke-width="2"/><path d="M50 80 h-14 M50 86 l-14 4 M110 80 h14 M110 86 l14 4" stroke="var(--text-2)" stroke-width="2" stroke-linecap="round"/><rect x="56" y="100" width="48" height="42" rx="7" fill="var(--glass-strong)" stroke="var(--edge)"/><rect x="62" y="106" width="36" height="12" rx="3" fill="var(--accent)"/><rect x="63" y="124" width="8" height="5" rx="1.5" fill="var(--text-2)"/><rect x="76" y="124" width="8" height="5" rx="1.5" fill="var(--text-2)"/><rect x="89" y="124" width="8" height="5" rx="1.5" fill="var(--text-2)"/><rect x="63" y="132" width="8" height="5" rx="1.5" fill="var(--text-2)"/><rect x="76" y="132" width="8" height="5" rx="1.5" fill="var(--text-2)"/><rect x="89" y="132" width="8" height="5" rx="1.5" fill="var(--text-2)"/><ellipse cx="60" cy="142" rx="8" ry="6" fill="var(--text-2)"/><ellipse cx="100" cy="142" rx="8" ry="6" fill="var(--text-2)"/></g></svg></div></div>
+<main>
+  <header class="top">
+    <h1 id="title">Calculator 42</h1>
+    <div class="actions">
+      <button class="icon-btn glass" id="theme" aria-label="حالت تاریک و روشن" title="حالت تاریک و روشن">
+        <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <button class="icon-btn glass" id="gear" aria-label="تنظیمات" title="تنظیمات">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="glass tools" aria-label="ابزارها">
+    <button class="tools-head" id="toolsToggle" aria-expanded="false" aria-controls="toolsPanel">
+      <span id="toolsTitle">ابزارها: تبدیل واحد و درصد</span>
+      <span class="chev" aria-hidden="true">⌄</span>
+    </button>
+    <div class="tools-wrap closed" id="toolsPanel">
+      <div class="tools-inner">
+        <div class="tools-body">
+          <div class="row2">
+            <span class="lbl" id="lblCat">دسته</span>
+            <select id="cat" aria-label="دسته واحد" hidden></select>
+          </div>
+          <div class="row2">
+            <select id="from" aria-label="واحد مبدا" hidden></select>
+            <span aria-hidden="true">→</span>
+            <select id="to" aria-label="واحد مقصد" hidden></select>
+          </div>
+          <div class="lbl"><span id="lblCur">مقدار فعلی:</span> <span id="curVal" style="direction:ltr;display:inline-block;"></span></div>
+          <div class="out-line" id="convOut" aria-live="polite"></div>
+          <div><button class="small-btn" id="useConv">استفاده در ماشین‌حساب</button></div>
+          <hr>
+          <div class="row2">
+            <span class="lbl" id="lblPct">درصد از مقدار فعلی:</span>
+            <input type="text" id="pct" inputmode="decimal" value="10" aria-label="درصد" style="max-width:90px;">
+            <span>٪</span>
+          </div>
+          <div class="out-line" id="pctOut" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="glass expr-box" aria-label="عبارت وارد شده"><div id="expr"></div></section>
+
+  <div class="glass-pad">
+  <section class="glass display" aria-live="polite">
+    <div id="name"></div>
+    <div id="out" aria-atomic="true">0</div>
+    <div class="err" id="err" aria-live="assertive"></div>
+  </section>
+
+  <div class="keys" role="group" aria-label="کیبورد ماشین‌حساب">
+    <button class="k fn glass" data-k="C" aria-label="پاک کردن همه">C</button>
+    <button class="k" data-k="back" aria-label="پاک کردن یک نویسه">
+      <svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M12 9.5l4 4M16 9.5l-4 4"/></svg>
+    </button>
+    <button class="k fn" data-k="(">(</button>
+    <button class="k fn" data-k=")">)</button>
+    <button class="k op" data-k="/" aria-label="تقسیم">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14"/><circle cx="12" cy="6.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="17.5" r="1.3" fill="currentColor" stroke="none"/></svg>
+    </button>
+
+    <button class="k" data-k="1">1</button>
+    <button class="k" data-k="2">2</button>
+    <button class="k" data-k="3">3</button>
+    <button class="k fn" data-k="%" aria-label="درصد">%</button>
+    <button class="k op" data-k="*" aria-label="ضرب">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+
+    <button class="k" data-k="4">4</button>
+    <button class="k" data-k="5">5</button>
+    <button class="k" data-k="6">6</button>
+    <button class="k fn" data-k="^" aria-label="توان">xʸ</button>
+    <button class="k op" data-k="-" aria-label="تفریق">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+    </button>
+
+    <button class="k" data-k="7">7</button>
+    <button class="k" data-k="8">8</button>
+    <button class="k" data-k="9">9</button>
+    <button class="k fn" data-k="±" aria-label="تغییر علامت">±</button>
+    <button class="k op" data-k="+" aria-label="جمع">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <button class="k zero" data-k="0">0</button>
+    <button class="k" data-k=".">.</button>
+    <button class="k eq" data-k="=" aria-label="برابر">
+      <svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>
+    </button>
+  </div>
+  </div>
+  <div class="toast" id="toast" aria-live="polite"></div>
+</main>
+
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="set-head"><h2 id="settingsTitle">تنظیمات</h2><button class="reset-ic" id="resetAll" aria-label="بازنشانی تنظیمات" title="بازنشانی تنظیمات"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+  <button class="small-btn" id="closeSettings">بستن</button></div>
+
+  <div class="set-sec" id="secLang">زبان</div>
+  <div class="set-row"><span id="langLbl">زبان</span><div class="seg"><button type="button" class="seg-b" data-lang="fa">فارسی</button><button type="button" class="seg-b" data-lang="en">English</button></div></div>
+
+  <div class="set-sec" id="secLook">ظاهر</div>
+  <div class="set-row"><span id="apThemeL">حالت</span><select class="set-sel" id="apTheme"><option value="black">مشکی</option><option value="light">روشن</option><option value="auto">خودکار</option></select></div>
+  <div class="set-row"><span id="apBgL">رنگ پس‌زمینه</span><input type="color" id="apBg" value="#000000"></div>
+  <div class="set-row"><span id="apTextL">رنگ نوشته‌ها</span><input type="color" id="apText" value="#ffffff"></div>
+  <div class="set-row"><span id="apKeyL">رنگ دکمه‌ها</span><input type="color" id="apKey" value="#ffffff"></div>
+  <div class="set-row"><span id="apOpL">رنگ عملگرها</span><input type="color" id="apOp" value="#8b5cf6"></div>
+  <div class="set-row"><span id="apEqL">رنگ دکمه‌ی برابر</span><input type="color" id="apEq" value="#7c3aed"></div>
+  <div class="set-row"><span id="apFontL">فونت</span><select class="set-sel" id="apFont"><option value="system">سیستمی</option><option value="serif">سریف</option><option value="mono">مونوسپیس</option><option value="tahoma">Tahoma</option><option value="georgia">Georgia</option></select></div>
+  <div class="set-row"><span id="apNumL">اندازه‌ی اعداد</span><input type="range" id="apNum" min="60" max="150" value="100"></div>
+  <div class="set-row"><span id="apShapeL">شکل دکمه‌ها</span><select class="set-sel" id="apShape"><option value="square">مربعی</option><option value="rect">مستطیلی</option><option value="round">گرد</option></select></div>
+  <div class="set-row"><span id="apRadL">گردی گوشه‌ها</span><input type="range" id="apRad" min="0" max="40" value="22"></div>
+  <div class="set-row"><span id="apGapL">فاصله‌ی دکمه‌ها</span><input type="range" id="apGap" min="0" max="24" value="10"></div>
+  <div class="set-row"><span id="apKsL">اندازه‌ی دکمه‌ها</span><input type="range" id="apKs" min="70" max="130" value="100"></div>
+  <div class="set-row"><span id="apAlphaL">شفافیت دکمه‌ها</span><input type="range" id="apAlpha" min="5" max="100" value="8"></div>
+      <div class="set-row"><span id="apGlassL">پنل شیشه‌ای</span><select class="set-sel" id="apGlass"><option value="on">روشن</option><option value="off">خاموش</option></select></div>
+  <div class="set-row"><span id="apShadowL">سایه‌ی دکمه‌ها</span><input type="range" id="apShadow" min="0" max="100" value="20"></div>
+  <div class="set-row"><button class="small-btn" id="apReset">بازنشانی ظاهر</button></div>
+</dialog>
+
+<script>
+(function () {
+  // ---------- exact rational arithmetic ----------
+  function gcd(a, b) {
+    if (a < 0n) a = -a;
+    if (b < 0n) b = -b;
+    while (b) { const t = a % b; a = b; b = t; }
+    return a;
+  }
+  function norm(r) {
+    let n = r.n, d = r.d;
+    if (d < 0n) { n = -n; d = -d; }
+    if (n === 0n) return { n: 0n, d: 1n };
+    const g = gcd(n, d);
+    return { n: n / g, d: d / g };
+  }
+  const add = (a, b) => norm({ n: a.n * b.d + b.n * a.d, d: a.d * b.d });
+  const sub = (a, b) => norm({ n: a.n * b.d - b.n * a.d, d: a.d * b.d });
+  const mul = (a, b) => norm({ n: a.n * b.n, d: a.d * b.d });
+  const div = (a, b) => norm({ n: a.n * b.d, d: a.d * b.n });
+  const neg = (a) => ({ n: -a.n, d: a.d });
+  const R = (n, d = 1) => norm({ n: BigInt(n), d: BigInt(d) });
+
+  function parseRat(raw) {
+    let s = raw, sign = 1n;
+    if (s[0] === '-') { sign = -1n; s = s.slice(1); }
+    const parts = s.split('.');
+    const ip = parts[0] || '';
+    const fp = parts[1] || '';
+    const digits = (ip + fp) || '0';
+    return norm({ n: sign * BigInt(digits), d: 10n ** BigInt(fp.length) });
+  }
+  function fracRat(s) {
+    if (s.includes('/')) {
+      const [a, b] = s.split('/');
+      return norm({ n: BigInt(a), d: BigInt(b) });
+    }
+    return parseRat(s);
+  }
+  function toPlain(r, maxDigits) {
+    const sign = r.n < 0n ? '-' : '';
+    const n = r.n < 0n ? -r.n : r.n;
+    const d = r.d;
+    const intp = n / d;
+    let rem = n % d, frac = '', approx = false, steps = 0;
+    while (rem !== 0n) {
+      if (steps >= maxDigits) { approx = true; break; }
+      rem *= 10n;
+      frac += (rem / d).toString();
+      rem %= d;
+      steps++;
+    }
+    return { plain: sign + intp.toString() + (frac ? '.' + frac : ''), approx };
+  }
+  const MAIN_DIGITS = 100;
+  const TOOL_DIGITS = 30;
+  function fmtInt(s) { return s.replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function group(plain) {
+    const m = plain.match(/^(-?)(\d+)(\.\d+)?$/);
+    if (!m) return plain;
+    return m[1] + fmtInt(m[2]) + (m[3] || '');
+  }
+  function fmtRaw(raw) {
+    const m = raw.match(/^(-?)(\d*)(\.\d*)?$/);
+    if (!m) return raw;
+    return m[1] + fmtInt(m[2]) + (m[3] || '');
+  }
+  function sciApprox(r) {
+    const a = r.n < 0n ? -r.n : r.n;
+    const sign = r.n < 0n ? '-' : '';
+    const e = (a / r.d).toString().length - 1;
+    const s = ((a * 10n ** 9n) / (r.d * 10n ** BigInt(e))).toString();
+    const frac = s.slice(1).replace(/0+$/, '');
+    return sign + s[0] + (frac ? '.' + frac : '') + ' × 10^' + e;
+  }
+  function textOf(r, digits) {
+    const { plain, approx } = toPlain(r, digits);
+    if (plain.replace(/^-/, '').split('.')[0].length > 20) return sciApprox(r);
+    return group(plain) + (approx ? '…' : '');
+  }
+
+  const NAMES = ['', 'هزار', 'میلیون', 'میلیارد', 'تریلیون', 'کوادریلیون', 'کوینتیلیون',
+    'سکستیلیون', 'سپتیلیون', 'اکتیلیون', 'نونیلیون', 'دسیلیون', 'آندسیلیون',
+    'دودسیلیون', 'تریدسیلیون', 'کواتوردسیلیون'];
+  const NAMES_EN = ['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion', 'septillion', 'octillion', 'nonillion', 'decillion', 'undecillion', 'duodecillion', 'tredecillion', 'quattuordecillion'];
+  function magnitudeName(r) {
+    if (!r) return '';
+    const intStr = ((r.n < 0n ? -r.n : r.n) / r.d).toString();
+    const k = Math.floor((intStr.length - 1) / 3);
+    if (intStr === '0' || k === 0) return '';
+    if (k < NAMES.length) return (lang === 'en' ? NAMES_EN : NAMES)[k];
+    return (lang === 'en' ? 'magnitude 10^' : 'بزرگی ۱۰ به توان ') + (3 * k);
+  }
+
+  // ---------- language ----------
+  const TXT = {
+    fa: { title: 'Calculator 42', tools: 'ابزارها: تبدیل واحد و درصد', cat: 'دسته', cur: 'مقدار فعلی:', pctLbl: 'درصد از مقدار فعلی:', useConv: 'استفاده در ماشین‌حساب', enterNum: 'یک عدد معتبر وارد کنید', enterPct: 'درصد معتبر وارد کنید', settings: 'تنظیمات', lang: 'زبان', close: 'بستن', themeAria: 'حالت تاریک و روشن', look: 'ظاهر', theme: 'حالت', bg: 'رنگ پس‌زمینه', text: 'رنگ نوشته‌ها', key: 'رنگ دکمه‌ها', op: 'رنگ عملگرها', eq: 'رنگ دکمه‌ی برابر', font: 'فونت', num: 'اندازه‌ی اعداد', shape: 'شکل دکمه‌ها', rad: 'گردی گوشه‌ها', gap: 'فاصله‌ی دکمه‌ها', ks: 'اندازه‌ی دکمه‌ها', alpha: 'شفافیت دکمه‌ها', shadow: 'سایه‌ی دکمه‌ها', reset: 'بازنشانی ظاهر', resetArm: 'یک بار دیگر بزنید تا تأیید شود', lang2: 'زبان' },
+    en: { title: 'Calculator 42', tools: 'Tools: unit conversion & percent', cat: 'Category', cur: 'Current value:', pctLbl: 'Percent of current value:', useConv: 'Use in calculator', enterNum: 'Enter a valid number', enterPct: 'Enter a valid percent', settings: 'Settings', lang: 'Language', close: 'Close', themeAria: 'Dark / light mode', look: 'Appearance', theme: 'Mode', bg: 'Background color', text: 'Text color', key: 'Button color', op: 'Operator color', eq: 'Equals button color', font: 'Font', num: 'Number size', shape: 'Button shape', rad: 'Corner radius', gap: 'Button spacing', ks: 'Button size', alpha: 'Button opacity', shadow: 'Button shadow', reset: 'Reset appearance', resetArm: 'Tap again to confirm', lang2: 'Language' }
+  };
+  let lang = 'fa';
+  try { lang = localStorage.getItem('calc-lang') === 'en' ? 'en' : 'fa'; } catch (e) {}
+  function tr(k) { return TXT[lang][k]; }
+  const ERR_EN = {
+    'عبارت کامل نیست': 'Incomplete expression',
+    'عبارت نامعتبر است': 'Invalid expression',
+    'پرانتز بسته نشده است': 'Missing closing parenthesis',
+    'توان باید عدد صحیح باشد': 'Exponent must be an integer',
+    'توان بیش از حد مجاز است': 'Exponent is too large',
+    'پرانتز خالی است': 'Empty parentheses',
+    'تقسیم بر صفر امکان‌پذیر نیست': 'Division by zero is not possible'
+  };
+
+  // ---------- appearance ----------
+  const LOOK_DEF = { theme: 'black', bg: null, text: null, key: null, op: null, eq: null, font: 'system', num: 100, shape: 'square', rad: 22, gap: 10, ks: 100, alpha: 8, shadow: 20, glass: true };
+  let A = Object.assign({}, LOOK_DEF);
+  try { A = Object.assign({}, LOOK_DEF, JSON.parse(localStorage.getItem('calc-look') || '{}')); } catch (e) {}
+  const FONTS = { system: 'system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif', serif: 'Georgia, "Times New Roman", serif', mono: 'ui-monospace, Menlo, Consolas, monospace', tahoma: 'Tahoma, sans-serif', georgia: 'Georgia, serif' };
+  function setVar(name, v) { if (v === null || v === undefined || v === '') document.documentElement.style.removeProperty(name); else document.documentElement.style.setProperty(name, v); }
+  function hexLum(h) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(h || '');
+    if (!m) return 1;
+    const n = parseInt(m[1], 16);
+    return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+  }
+  // a saved text colour that clashes with the theme (e.g. black text on black) is ignored
+  function effText() {
+    if (!A.text) return null;
+    const dark = root.getAttribute('data-theme') !== 'light';
+    return (dark ? hexLum(A.text) >= 0.45 : hexLum(A.text) <= 0.55) ? A.text : null;
+  }
+  function applyLook() {
+    const root = document.documentElement;
+    if (A.theme === 'light') root.setAttribute('data-theme', 'light');
+    else if (A.theme === 'auto') root.setAttribute('data-theme', matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    else root.setAttribute('data-theme', 'dark');
+    setVar('--bg', A.bg);
+    setVar('--text', effText());
+    setVar('--key', A.key);
+    setVar('--op', A.op);
+    setVar('--eq', A.eq);
+    setVar('--font', FONTS[A.font] || FONTS.system);
+    setVar('--key-alpha', A.alpha + '%');
+    setVar('--shadow-a', String(A.shadow / 100 * 0.5));
+    setVar('--gap', A.gap + 'px');
+    setVar('--key-scale', String(A.ks / 100));
+    setVar('--num-scale', String(A.num / 100));
+    const ratio = A.shape === 'rect' ? '1 / 0.72' : '1 / 1';
+    const wide = A.shape === 'rect' ? '2.1 / 0.72' : '2.1 / 1';
+    setVar('--key-ratio', ratio);
+    setVar('--wide-ratio', wide);
+    setVar('--key-r', A.shape === 'round' ? '50%' : A.rad + 'px');
+    setVar('--key-r-wide', A.shape === 'round' ? '999px' : A.rad + 'px');
+    document.querySelector('.glass-pad').classList.toggle('off', A.glass === false);
+  }
+  function saveLook() { try { localStorage.setItem('calc-look', JSON.stringify(A)); } catch (e) {} }
+
+  // ---------- parser ----------
+  const POW_LIMIT = 5000n;
+  function pow(base, e) {
+    if (e.d !== 1n) throw new Error('توان باید عدد صحیح باشد');
+    const k = e.n;
+    if (k > POW_LIMIT || k < -POW_LIMIT) throw new Error('توان بیش از حد مجاز است');
+    if (k < 0n) {
+      if (base.n === 0n) throw new Error('تقسیم بر صفر امکان‌پذیر نیست');
+      const kk = -k;
+      return norm({ n: base.d ** kk, d: base.n ** kk });
+    }
+    return norm({ n: base.n ** k, d: base.d ** k });
+  }
+  function evaluate(list) {
+    const toks = list.slice();
+    let open = 0;
+    for (const t of toks) { if (t.t === '(') open++; else if (t.t === ')') open--; }
+    for (let i = 0; i < open; i++) toks.push({ t: ')' });
+    let pos = 0;
+    const peek = () => toks[pos];
+    const isOp = (t, v) => t && t.t === 'op' && (Array.isArray(v) ? v.includes(t.v) : t.v === v);
+    function expr() {
+      let v = term();
+      while (isOp(peek(), ['+', '-'])) {
+        const o = toks[pos++].v;
+        let r;
+        const isPctCase = peek() && peek().t === 'n' && toks[pos + 1] && toks[pos + 1].t === 'pf' && (() => { let j = pos + 1; while (toks[j] && toks[j].t === 'pf') j++; const a = toks[j]; return !a || a.t === ')' || isOp(a, ['+', '-']); })();
+        if (isPctCase) {
+          let base = peek().val;
+          pos++;
+          while (peek() && peek().t === 'pf') { pos++; base = div(base, R(100)); }
+          r = mul(v, base);
+        } else r = term();
+        v = o === '+' ? add(v, r) : sub(v, r);
+      }
+      return v;
+    }
+    function term() {
+      let v = factor();
+      while (isOp(peek(), ['*', '/'])) {
+        const o = toks[pos++].v;
+        const r = factor();
+        if (o === '*') v = mul(v, r);
+        else {
+          if (r.n === 0n) throw new Error('تقسیم بر صفر امکان‌پذیر نیست');
+          v = div(v, r);
+        }
+      }
+      return v;
+    }
+    function factor() {
+      const t = peek();
+      if (!t) throw new Error('عبارت کامل نیست');
+      if (isOp(t, '-')) { pos++; return neg(factor()); }
+      if (isOp(t, '+')) { pos++; return factor(); }
+      return power();
+    }
+    function power() {
+      let base = primary();
+      while (peek() && peek().t === 'pf') { pos++; base = div(base, R(100)); }
+      if (isOp(peek(), '^')) { pos++; const e = factor(); return pow(base, e); }
+      return base;
+    }
+    function primary() {
+      const t = peek();
+      if (!t) throw new Error('عبارت کامل نیست');
+      if (t.t === ')') throw new Error('پرانتز خالی است');
+      if (t.t === 'n') { pos++; return t.val; }
+      if (t.t === '(') {
+        pos++;
+        const v = expr();
+        const c = peek();
+        if (!c || c.t !== ')') throw new Error('پرانتز بسته نشده است');
+        pos++;
+        return v;
+      }
+      throw new Error('عبارت نامعتبر است');
+    }
+    const v = expr();
+    if (pos !== toks.length) throw new Error('عبارت نامعتبر است');
+    return v;
+  }
+
+  // ---------- state ----------
+  let rcKey = null, rcVal = null;
+  let exprAfter = '';
+  function exprText() {
+    return tokens.map(t => { if (t.t === 'n') return fmtRaw(t.raw); if (t.t === 'op') return SYM[t.v]; if (t.t === 'pf') return '%'; return t.t; }).join(' ');
+  }
+  const tokens = [];
+  let fresh = false;
+  let resultText = '';
+  const exprEl = document.getElementById('expr');
+  const outEl = document.getElementById('out');
+  const nameEl = document.getElementById('name');
+  const errEl = document.getElementById('err');
+  const toastEl = document.getElementById('toast');
+  const root = document.documentElement;
+  const SYM = { '+': '+', '-': '−', '*': '×', '/': '÷', '^': '^' };
+  const last = () => tokens[tokens.length - 1];
+  const isNum = (t) => t && t.t === 'n';
+  const isOpTok = (t) => t && t.t === 'op';
+  const endsValue = (t) => t && (t.t === 'n' || t.t === ')' || t.t === 'pf');
+  function newNum(raw) { return { t: 'n', raw, val: parseRat(raw) }; }
+  function openCount() {
+    let o = 0;
+    for (const t of tokens) { if (t.t === '(') o++; else if (t.t === ')') o--; }
+    return o;
+  }
+  function currentRat() {
+    if (!tokens.length) return null;
+    const key = tokens.map(t => t.t + (t.raw || '') + (t.v || '') + (t.res ? 'r' : '')).join('|');
+    if (key !== rcKey) {
+      rcKey = key;
+      try { rcVal = evaluate(tokens); } catch (e) { rcVal = null; }
+    }
+    return rcVal;
+  }
+  function setErr(msg) { errEl.textContent = msg ? (lang === 'en' ? (ERR_EN[msg] || msg) : msg) : ''; }
+
+  function press(k) {
+    setErr('');
+    toastEl.textContent = '';
+    if (k === 'C') { tokens.length = 0; fresh = false; render(); return; }
+    if (k === '=') {
+      if (tokens.length === 0) return;
+      try {
+        const v = evaluate(tokens);
+        resultText = textOf(v, MAIN_DIGITS);
+        exprAfter = exprText();
+        tokens.length = 0;
+        tokens.push({ t: 'n', raw: toPlain(v, MAIN_DIGITS).plain, val: v, res: true });
+        fresh = true;
+      } catch (e) { setErr(e.message); return; }
+      render(); return;
+    }
+    if (k === 'back') {
+      if (fresh) fresh = false;
+      const l = last();
+      if (!l) return;
+      if (isNum(l)) {
+        const wasRes = !!l.res;
+        delete l.res;
+        let raw = l.raw.slice(0, -1);
+        if (raw === '' || raw === '-') {
+          if (wasRes) raw = '0';
+          else { tokens.pop(); render(); return; }
+        }
+        l.raw = raw;
+        l.val = parseRat(raw);
+
+      } else tokens.pop();
+      render(); return;
+    }
+    if (/^\d$/.test(k)) {
+      if (fresh) { tokens.length = 0; fresh = false; }
+      const l = last();
+      if (isNum(l) && !l.res) {
+        const raw = (l.raw === '0' || l.raw === '-0') ? l.raw.slice(0, -1) + k : l.raw + k;
+        l.raw = raw; l.val = parseRat(raw);
+      } else {
+        if (endsValue(l)) tokens.push({ t: 'op', v: '*' });
+        tokens.push(newNum(k));
+      }
+      render(); return;
+    }
+    if (k === '.') {
+      if (fresh) { tokens.length = 0; fresh = false; }
+      const l = last();
+      if (isNum(l) && !l.res) {
+        if (!l.raw.includes('.')) { l.raw += '.'; l.val = parseRat(l.raw); }
+      } else {
+        if (endsValue(l)) tokens.push({ t: 'op', v: '*' });
+        tokens.push(newNum('0.'));
+      }
+      render(); return;
+    }
+    if (k === '(') {
+      if (fresh) { tokens.length = 0; fresh = false; }
+      const l = last();
+      if (endsValue(l)) tokens.push({ t: 'op', v: '*' });
+      tokens.push({ t: '(' });
+      render(); return;
+    }
+    if (k === ')') {
+      fresh = false;
+      const l = last();
+      if (openCount() > 0 && endsValue(l)) tokens.push({ t: ')' });
+      render(); return;
+    }
+    if (k === '%') {
+      fresh = false;
+      const l = last();
+      if (endsValue(l)) tokens.push({ t: 'pf', v: '%' });
+      render(); return;
+    }
+    if (k === '±') {
+      fresh = false;
+      const l = last();
+      if (isNum(l)) {
+        l.raw = l.raw.startsWith('-') ? l.raw.slice(1) : '-' + l.raw;
+        l.val = parseRat(l.raw);
+      } else if (!l || l.t === '(' || isOpTok(l)) {
+        tokens.push({ t: 'op', v: '-' });
+      }
+      render(); return;
+    }
+    if (k === '+' || k === '-' || k === '*' || k === '/' || k === '^') {
+      fresh = false;
+      const l = last();
+      if (!l || l.t === '(') {
+        if (k === '-' || k === '+') tokens.push({ t: 'op', v: k });
+        render(); return;
+      }
+      if (isOpTok(l)) {
+        if (k === '-' && l.v !== '-') tokens.push({ t: 'op', v: '-' });
+        else l.v = k;
+        render(); return;
+      }
+      tokens.push({ t: 'op', v: k });
+      render();
+    }
+  }
+
+  // only newly typed characters animate in
+  function setAnimated(el, text) {
+    if (text.length > 15) { el.textContent = text; el._t = text; return; }
+    const prev = el._t || '';
+    let i = 0;
+    while (i < prev.length && i < text.length && prev[i] === text[i]) i++;
+    el.textContent = '';
+    if (i > 0) el.appendChild(document.createTextNode(text.slice(0, i)));
+    for (let j = i; j < text.length; j++) {
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.textContent = text[j];
+      el.appendChild(s);
+    }
+    el._t = text;
+  }
+
+  function render() {
+    setAnimated(exprEl, fresh && exprAfter ? exprAfter + ' =' : tokens.map(t => {
+      if (t.t === 'n') return fmtRaw(t.raw);
+      if (t.t === 'op') return SYM[t.v];
+      if (t.t === 'pf') return '%';
+      return t.t;
+    }).join(' '));
+    let rat = null, text = '0';
+    if (tokens.length === 0) {
+      text = '0';
+    } else if (fresh) {
+      rat = currentRat();
+      text = resultText;
+    } else {
+      rat = currentRat();
+      if (rat) text = textOf(rat, MAIN_DIGITS);
+      else {
+        let shown = '…';
+        for (let i = tokens.length - 1; i >= 0; i--) {
+          if (isNum(tokens[i])) { shown = fmtRaw(tokens[i].raw); break; }
+        }
+        text = shown;
+      }
+    }
+    setAnimated(outEl, text);
+    nameEl.textContent = magnitudeName(rat);
+    const len = text.length;
+    const base = len <= 8 ? 56 : len <= 12 ? 48 : len <= 16 ? 40 : len <= 22 ? 32 : len <= 30 ? 26 : len <= 40 ? 20 : 16;
+    outEl.style.fontSize = (base * A.num / 100) + 'px';
+    renderTools();
+  }
+
+  // ---------- tools: units and percent ----------
+  const UNITS = {
+    weight: { label: 'وزن', u: { mg: ['میلی‌گرم', '0.000001'], g: ['گرم', '0.001'], kg: ['کیلوگرم', '1'], ton: ['تن (متریک)', '1000'], lb: ['پوند', '0.45359237'], oz: ['اونس', '0.028349523125'] } },
+    length: { label: 'طول', u: { mm: ['میلی‌متر', '0.001'], cm: ['سانتی‌متر', '0.01'], m: ['متر', '1'], km: ['کیلومتر', '1000'], inch: ['اینچ', '0.0254'], ft: ['فوت', '0.3048'], yd: ['یارد', '0.9144'], mile: ['مایل', '1609.344'], nmi: ['مایل دریایی', '1852'] } },
+    area: { label: 'مساحت', u: { m2: ['متر مربع', '1'], km2: ['کیلومتر مربع', '1000000'], ft2: ['فوت مربع', '0.09290304'], acre: ['ایکر', '4046.8564224'], ha: ['هکتار', '10000'] } },
+    volume: { label: 'حجم', u: { ml: ['میلی‌لیتر', '0.001'], l: ['لیتر', '1'], m3: ['متر مکعب', '1000'], gal: ['گالن آمریکا', '3.785411784'] } },
+    speed: { label: 'سرعت', u: { ms: ['متر بر ثانیه', '1'], kmh: ['کیلومتر بر ساعت', '5/18'], mph: ['مایل بر ساعت', '0.44704'], knot: ['گره دریایی', '463/900'] } },
+    temp: { label: 'دما', u: { C: ['سلسیوس', null], F: ['فارنهایت', null], K: ['کلوین', null] } }
+  };
+  const UNIT_EN = { mg: 'milligram', g: 'gram', kg: 'kilogram', ton: 'metric ton', lb: 'pound', oz: 'ounce', mm: 'millimeter', cm: 'centimeter', m: 'meter', km: 'kilometer', inch: 'inch', ft: 'foot', yd: 'yard', mile: 'mile', nmi: 'nautical mile', m2: 'square meter', km2: 'square kilometer', ft2: 'square foot', acre: 'acre', ha: 'hectare', ml: 'milliliter', l: 'liter', m3: 'cubic meter', gal: 'US gallon', ms: 'meter/second', kmh: 'km/h', mph: 'mph', knot: 'knot', C: 'Celsius', F: 'Fahrenheit', K: 'Kelvin' };
+  const CAT_EN = { weight: 'Weight', length: 'Length', area: 'Area', volume: 'Volume', speed: 'Speed', temp: 'Temperature' };
+  function unitLabel(cat, k) {
+    const base = lang === 'en' ? UNIT_EN[k] : UNITS[cat].u[k][0];
+    return base + ' (' + k + ')';
+  }
+  function toKelvin(r, u) {
+    if (u === 'C') return add(r, parseRat('273.15'));
+    if (u === 'F') return add(mul(sub(r, R(32)), R(5, 9)), parseRat('273.15'));
+    return r;
+  }
+  function fromKelvin(k, u) {
+    if (u === 'C') return sub(k, parseRat('273.15'));
+    if (u === 'F') return add(mul(sub(k, parseRat('273.15')), R(9, 5)), R(32));
+    return k;
+  }
+  function convert(r, cat, from, to) {
+    if (cat === 'temp') return fromKelvin(toKelvin(r, from), to);
+    const ff = fracRat(UNITS[cat].u[from][1]);
+    const tf = fracRat(UNITS[cat].u[to][1]);
+    return div(mul(r, ff), tf);
+  }
+
+  const catEl = document.getElementById('cat');
+  const fromEl = document.getElementById('from');
+  const toEl = document.getElementById('to');
+  const convOut = document.getElementById('convOut');
+  const curVal = document.getElementById('curVal');
+  const pctEl = document.getElementById('pct');
+  const pctOut = document.getElementById('pctOut');
+
+  function buildDD(sel) {
+    sel.style.display = 'none';
+    const wrap = document.createElement('div');
+    wrap.className = 'dd';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dd-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    const pw = document.createElement('div');
+    pw.className = 'dd-wrap';
+    const inner = document.createElement('div');
+    inner.className = 'dd-inner';
+    const list = document.createElement('div');
+    list.className = 'dd-list';
+    list.setAttribute('role', 'listbox');
+    inner.appendChild(list);
+    pw.appendChild(inner);
+    wrap.appendChild(btn);
+    wrap.appendChild(pw);
+    sel.parentNode.insertBefore(wrap, sel);
+    function close() { pw.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+    function sync() {
+      const o = sel.options[sel.selectedIndex];
+      btn.textContent = o ? o.text : '';
+      list.innerHTML = '';
+      for (const opt of sel.options) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dd-opt' + (opt.value === sel.value ? ' on' : '');
+        b.setAttribute('role', 'option');
+        b.textContent = opt.text;
+        b.onclick = () => {
+          sel.value = opt.value;
+          sel.dispatchEvent(new Event('change'));
+          sync();
+          close();
+        };
+        list.appendChild(b);
+      }
+    }
+    btn.onclick = () => {
+      const willOpen = !pw.classList.contains('open');
+      document.querySelectorAll('.dd-wrap.open').forEach(p => p.classList.remove('open'));
+      document.querySelectorAll('.dd-btn[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+      pw.classList.toggle('open', willOpen);
+      btn.setAttribute('aria-expanded', String(willOpen));
+    };
+    document.addEventListener('click', e => { if (!wrap.contains(e.target)) close(); });
+    sel._sync = sync;
+    sync();
+  }
+
+  function fillUnitOptions() {
+    const keys = Object.keys(UNITS[catEl.value].u);
+    fromEl.innerHTML = '';
+    toEl.innerHTML = '';
+    for (const k of keys) {
+      const label = unitLabel(catEl.value, k);
+      fromEl.add(new Option(label, k));
+      toEl.add(new Option(label, k));
+    }
+    toEl.selectedIndex = Math.min(1, keys.length - 1);
+    if (fromEl._sync) { fromEl._sync(); toEl._sync(); }
+  }
+  function renderTools() {
+    const cur = currentRat();
+    if (cur && (cur.n < 0n ? -cur.n : cur.n).toString().length > 120) { curVal.textContent = '—'; convOut.textContent = '—'; pctOut.textContent = ''; return; }
+    curVal.textContent = cur ? textOf(cur, TOOL_DIGITS) : '—';
+    if (!cur) {
+      convOut.textContent = tr('enterNum');
+    } else {
+      const res = convert(cur, catEl.value, fromEl.value, toEl.value);
+      convOut.textContent = (catEl.value === 'temp' && (cur.n < 0n ? -cur.n : cur.n) > 1000000n * cur.d) ? (lang === 'en' ? 'Value too large for temperature conversion' : 'مقدار برای تبدیل دما خیلی بزرگ است') : textOf(res, TOOL_DIGITS) + ' ' + toEl.options[toEl.selectedIndex].text;
+    }
+    const p = pctEl.value.trim();
+    if (!cur || !/^-?\d*\.?\d+$|^-?\d+\.?$/.test(p)) {
+      pctOut.textContent = cur ? tr('enterPct') : '';
+    } else {
+      pctOut.textContent = textOf(mul(cur, div(parseRat(p), R(100))), TOOL_DIGITS);
+    }
+  }
+
+  Object.keys(UNITS).forEach(c => catEl.add(new Option(UNITS[c].label, c)));
+  catEl.value = 'weight';
+  fillUnitOptions();
+  fromEl.value = 'kg';
+  toEl.value = 'lb';
+  buildDD(catEl); buildDD(fromEl); buildDD(toEl);
+  catEl.onchange = () => { fillUnitOptions(); renderTools(); };
+  fromEl.onchange = renderTools;
+  toEl.onchange = renderTools;
+  pctEl.addEventListener('input', renderTools);
+
+  document.getElementById('useConv').onclick = () => {
+    const cur = currentRat();
+    if (!cur) return;
+    const res = convert(cur, catEl.value, fromEl.value, toEl.value);
+    tokens.length = 0;
+    tokens.push({ t: 'n', raw: toPlain(res, MAIN_DIGITS).plain, val: res, res: true });
+    fresh = true;
+    resultText = textOf(res, MAIN_DIGITS);
+    render();
+  };
+
+  const toolsToggle = document.getElementById('toolsToggle');
+  const toolsPanel = document.getElementById('toolsPanel');
+  toolsToggle.addEventListener('click', () => {
+    const closed = toolsPanel.classList.toggle('closed');
+    toolsToggle.setAttribute('aria-expanded', String(!closed));
+  });
+
+  // ---------- language application ----------
+  function applyLang(l) {
+    lang = l === 'en' ? 'en' : 'fa';
+    try { localStorage.setItem('calc-lang', lang); } catch (e) {}
+    root.setAttribute('lang', lang);
+    root.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
+    const set = (id, key) => { const el = document.getElementById(id); if (el) el.textContent = tr(key); };
+    set('title', 'title');
+    document.getElementById('toolsTitle').textContent = tr('tools');
+    set('lblCat', 'cat');
+    set('lblCur', 'cur');
+    set('lblPct', 'pctLbl');
+    set('useConv', 'useConv');
+    set('settingsTitle', 'settings');
+    set('closeSettings', 'close');
+    set('secLang', 'lang');
+    set('langLbl', 'lang2');
+    set('secLook', 'look');
+    set('apThemeL', 'theme');
+    set('apBgL', 'bg');
+    set('apTextL', 'text');
+    set('apKeyL', 'key');
+    set('apOpL', 'op');
+    set('apEqL', 'eq');
+    set('apFontL', 'font');
+    set('apNumL', 'num');
+    set('apShapeL', 'shape');
+    set('apRadL', 'rad');
+    set('apGapL', 'gap');
+    set('apKsL', 'ks');
+    set('apAlphaL', 'alpha');
+    set('apShadowL', 'shadow');
+    document.getElementById('apGlassL').textContent = lang === 'en' ? 'Glass panel' : 'پنل شیشه‌ای';
+    apResetBtn.textContent = tr('reset');
+    document.getElementById('resetAll').title = tr('reset');
+    document.getElementById('theme').setAttribute('aria-label', tr('themeAria'));
+    document.getElementById('gear').setAttribute('aria-label', tr('settings'));
+    document.querySelectorAll('.seg-b').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+    Array.from(catEl.options).forEach(o => { o.text = lang === 'en' ? CAT_EN[o.value] : UNITS[o.value].label; });
+    [fromEl, toEl].forEach(sel => Array.from(sel.options).forEach(o => { o.text = unitLabel(catEl.value, o.value); }));
+    [catEl, fromEl, toEl].forEach(sel => { if (sel._sync) sel._sync(); });
+    render();
+  }
+
+  // ---------- settings: appearance ----------
+  ['apTheme', 'apFont', 'apShape', 'apGlass'].forEach(id => buildDD(document.getElementById(id)));
+  const apResetBtn = document.getElementById('apReset');
+  function syncLookControls() {
+    document.getElementById('apTheme').value = A.theme;
+    document.getElementById('apBg').value = A.bg || '#000000';
+        document.getElementById('apText').value = effText() || (root.getAttribute('data-theme') === 'light' ? '#111111' : '#ffffff');
+    document.getElementById('apKey').value = A.key || '#ffffff';
+    document.getElementById('apOp').value = A.op || '#8b5cf6';
+    document.getElementById('apEq').value = A.eq || '#7c3aed';
+    document.getElementById('apFont').value = A.font;
+    document.getElementById('apNum').value = A.num;
+    document.getElementById('apShape').value = A.shape;
+    document.getElementById('apRad').value = A.rad;
+    document.getElementById('apGap').value = A.gap;
+    document.getElementById('apKs').value = A.ks;
+    document.getElementById('apAlpha').value = A.alpha;
+    document.getElementById('apShadow').value = A.shadow;
+    document.getElementById('apGlass').value = A.glass === false ? 'off' : 'on';
+    ['apTheme', 'apFont', 'apShape', 'apGlass'].forEach(id => { const s = document.getElementById(id); if (s._sync) s._sync(); });
+  }
+  function changeLook(fn) { fn(); applyLook(); saveLook(); render(); }
+  [
+    ['apTheme', v => { A.theme = v; }],
+    ['apBg', v => { A.bg = v; }],
+    ['apText', v => { A.text = v; }],
+    ['apKey', v => { A.key = v; }],
+    ['apOp', v => { A.op = v; }],
+    ['apEq', v => { A.eq = v; }],
+    ['apFont', v => { A.font = v; }],
+    ['apNum', v => { A.num = +v; }],
+    ['apShape', v => { A.shape = v; }],
+    ['apRad', v => { A.rad = +v; }],
+    ['apGap', v => { A.gap = +v; }],
+    ['apKs', v => { A.ks = +v; }],
+    ['apAlpha', v => { A.alpha = +v; }],
+    ['apShadow', v => { A.shadow = +v; }],
+    ['apGlass', v => { A.glass = v === 'on'; }]
+  ].forEach(([id, fn]) => {
+    document.getElementById(id).addEventListener('input', e => changeLook(() => fn(e.target.value)));
+    document.getElementById(id).addEventListener('change', e => changeLook(() => fn(e.target.value)));
+  });
+  const resetAllBtn = document.getElementById('resetAll');
+  resetAllBtn.onclick = () => {
+    if (!resetAllBtn._armed) {
+      resetAllBtn._armed = true;
+      resetAllBtn.classList.add('armed');
+      resetAllBtn.title = tr('resetArm');
+      setTimeout(() => { resetAllBtn._armed = false; resetAllBtn.classList.remove('armed'); resetAllBtn.title = tr('reset'); }, 3000);
+      return;
+    }
+    resetAllBtn._armed = false;
+    resetAllBtn.classList.remove('armed');
+    A = Object.assign({}, LOOK_DEF);
+    saveLook();
+    applyLang('fa');
+    applyLook();
+    syncLookControls();
+    render();
+  };
+  apResetBtn.onclick = () => {
+    const label = tr('reset');
+    if (!apResetBtn._armed) {
+      apResetBtn._armed = true;
+      apResetBtn.textContent = tr('resetArm');
+      setTimeout(() => { apResetBtn._armed = false; apResetBtn.textContent = label; }, 3000);
+      return;
+    }
+    apResetBtn._armed = false;
+    A = Object.assign({}, LOOK_DEF);
+    applyLook(); saveLook(); syncLookControls(); render();
+    apResetBtn.textContent = label;
+  };
+
+  // ---------- windows and events ----------
+  const dlg = document.getElementById('settings');
+  function openWin(d) { d.classList.remove('closing'); document.body.classList.add('win-open'); d.showModal(); }
+  function closeWin(d) {
+    if (!d.open || d.classList.contains('closing')) return;
+    d.classList.add('closing');
+    setTimeout(() => { d.close(); d.classList.remove('closing'); document.body.classList.remove('win-open'); }, 320);
+  }
+  dlg.addEventListener('cancel', e => { e.preventDefault(); closeWin(dlg); });
+  document.getElementById('gear').onclick = () => openWin(dlg);
+  document.getElementById('closeSettings').onclick = () => closeWin(dlg);
+  document.querySelectorAll('.seg-b').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+
+  // water-drop ripple: two rings spreading from the touch point
+  const RIPPLE_C = { '0': '#8b5cf6', '1': '#8b5cf6', '2': '#8b5cf6', '3': '#8b5cf6', '4': '#8b5cf6', '5': '#8b5cf6', '6': '#8b5cf6', '7': '#8b5cf6', '8': '#8b5cf6', '9': '#8b5cf6', '.': '#22d3ee', 'C': '#f43f5e', 'back': '#f59e0b', '(': '#14b8a6', ')': '#14b8a6', '%': '#ec4899', '^': '#6366f1', '±': '#a3e635', '+': '#34d399', '-': '#fb923c', '*': '#facc15', '/': '#60a5fa', '=': '#ffffff' };
+  function ripple(b, ev) {
+    const r = b.getBoundingClientRect();
+    const x = ev.clientX - r.left, y = ev.clientY - r.top;
+    const c = RIPPLE_C[b.dataset.k] || '#8b5cf6';
+    for (const cls of ['ripple', 'ripple w2']) {
+      const s = document.createElement('span');
+      s.className = cls;
+      s.style.setProperty('--x', x + 'px');
+      s.style.setProperty('--y', y + 'px');
+      s.style.setProperty('--rc', 'color-mix(in srgb, ' + c + ' 80%, transparent)');
+      s.style.setProperty('--rc2', 'color-mix(in srgb, ' + c + ' 30%, transparent)');
+      b.appendChild(s);
+      setTimeout(() => s.remove(), 1200);
+    }
+  }
+  document.querySelectorAll('[data-k]').forEach(b => {
+    b.addEventListener('click', () => press(b.dataset.k));
+    if (b.dataset.k) {
+      const off = () => b.classList.remove('tap');
+      b.addEventListener('pointerdown', ev => { b.classList.add('tap'); ripple(b, ev); });
+      b.addEventListener('pointerup', () => setTimeout(off, 140));
+      b.addEventListener('pointerleave', off);
+      b.addEventListener('pointercancel', off);
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    const k = e.key;
+    let map = null;
+    if (/^\d$/.test(k)) map = k;
+    else if (k === '.' || k === ',') map = '.';
+    else if (['+', '-', '*', '/', '(', ')', '^', '%'].includes(k)) map = k;
+    else if (k === 'x' || k === 'X') map = '*';
+    else if (k === 'n' || k === 'N') map = '±';
+    else if (k === 'Enter' || k === '=') map = '=';
+    else if (k === 'Backspace') map = 'back';
+    else if (k === 'Escape' || k === 'Delete') map = 'C';
+    if (map !== null) { e.preventDefault(); press(map); }
+  });
+
+  document.getElementById('theme').onclick = () => {
+    changeLook(() => { A.theme = A.theme === 'light' ? 'black' : 'light'; });
+    syncLookControls();
+  };
+
+  // reveals the screen after the intro: top panels one by one, then the keys in a wave
+  function revealUI() {
+    const body = document.body;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { body.classList.remove('booting'); return; }
+    const parts = Array.from(document.querySelectorAll('main > *:not(.keys)'));
+    parts.forEach((el, i) => { el.style.transitionDelay = (i * 220) + 'ms'; });
+    const keysStart = parts.length * 220 + 120;
+    document.querySelectorAll('.keys .k').forEach((k, i) => { k.style.animationDelay = (keysStart + i * 55) + 'ms'; });
+    document.querySelector('.keys').classList.add('in');
+    body.classList.remove('booting');
+  }
+
+  // ---------- intro animation ----------
+  function runIntro() {
+    const intro = document.getElementById('intro');
+    const eqEl = document.getElementById('introEq');
+    if (!intro) { revealUI(); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { intro.remove(); revealUI(); return; }
+    const OPS = ['+', '−', '×', '÷'];
+    const rnd = n => 2 + Math.floor(Math.random() * n);
+    const make = () => {
+      const op = OPS[Math.floor(Math.random() * 4)];
+      let a = rnd(40), b = rnd(12), r;
+      if (op === '+') r = a + b;
+      else if (op === '−') r = a - b;
+      else if (op === '×') r = a * b;
+      else { b = rnd(9); r = rnd(20); a = b * r; }
+      return { a, b, op, r };
+    };
+    const seq = [make(), make(), make()];
+    const fin = seq[2];
+    const show = (e, solved) => {
+      eqEl.classList.remove('in', 'solved');
+      void eqEl.offsetWidth;
+      eqEl.textContent = e.a + ' ' + e.op + ' ' + e.b + (solved ? ' = ' + e.r : '');
+      eqEl.classList.add('in');
+      if (solved) eqEl.classList.add('solved');
+    };
+    let t = 0;
+    const at = (fn, ms) => { setTimeout(fn, t); t += ms; };
+    at(() => show(seq[0], false), 650);
+    at(() => show(seq[1], false), 650);
+    at(() => show(fin, false), 800);
+    at(() => { show(fin, true); document.getElementById('introCat').classList.add('happy'); }, 1000);
+    at(() => { intro.classList.add('hide'); revealUI(); }, 700);
+    at(() => intro.remove(), 650);
+  }
+
+  // ---------- init ----------
+  applyLook();
+  syncLookControls();
+  applyLang(lang);
+  runIntro();
+  render();
+})();
+</script>
+</body>
+</html>
